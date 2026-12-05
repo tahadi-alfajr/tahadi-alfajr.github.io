@@ -57,6 +57,7 @@ button.s{background:var(--field);color:var(--ink);border-color:var(--rule)}
 .rep{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--rule)}
 .rep .t{min-width:0}
 .rep .t b{font-weight:700;display:block;line-height:24px}
+.rep .rk{color:#a47a4b;font-weight:700;margin-inline-end:6px;min-width:1.6em;display:inline-block}
 .rep .t i{font-style:normal;color:var(--ink2);font-size:13px}
 .bg{flex:none;font-size:14px;font-weight:700;border-radius:20px;padding:3px 12px;white-space:nowrap}
 .bg.y{background:var(--teal);color:#fff}
@@ -360,13 +361,15 @@ function rrender(){
    const b=document.createElement('span');b.className='cnt';b.textContent=p[1];d.appendChild(a);d.appendChild(b);$('rtot').appendChild(d)});
   $('rsub').textContent='من أول يوم لحد يوم '+nf(Math.min(DAYS,DN||1))+' — الأيام اللي فاتت بس';
   $('rcnt').textContent=nf(done)+' مكمل';
-  rows.sort((a,b)=>sum(b)-sum(a)||a.name.localeCompare(b.name,'ar'));
-  rows.forEach(r=>{
+  rows.sort((a,b)=>sum(b)-sum(a)||a.name.localeCompare(b.name,'ar')); // highest days first: this is the ranking
+  rows.forEach((r,ix)=>{
    if(q&&r.name.indexOf(q)<0)return;
    const n=sum(r),e=document.createElement('div');e.className='rep';
-   const t=document.createElement('div');t.className='t';const b=document.createElement('b');b.textContent=r.name;
+   const t=document.createElement('div');t.className='t';
+   const rk=document.createElement('span');rk.className='rk';rk.textContent=nfg(ix+1)+'.';
+   const b=document.createElement('b');b.textContent=r.name;
    const i=document.createElement('i');i.textContent=supName(r.sup)+' · '+nf(n)+' من '+nf(Math.min(DAYS,DN||1))+' يوم';
-   t.appendChild(b);t.appendChild(i);
+   t.appendChild(rk);t.appendChild(b);t.appendChild(i);
    const g=document.createElement('span');
    if(n>=15){g.className='bg ok';g.textContent='مكمل ١٥'}
    else{g.className='bg n';g.textContent='ناقص '+nf(15-n)}
@@ -710,7 +713,7 @@ function alist(){const q=$('aq').value.trim().toLowerCase(),l=$('alist');l.textC
 function arow(k){const r=document.createElement('div');r.className='arow'+(k.active?'':' off');r.dataset.code=k.code;
  const h=document.createElement('div');h.className='ah';const n=document.createElement('b');n.textContent=k.name;
  const c=document.createElement('span');c.className='code';c.textContent=k.code;h.appendChild(n);h.appendChild(c);r.appendChild(h);
- const s2=document.createElement('div');s2.className='as';s2.textContent=supName(k.sup)+(k.active?'':' · متوقف');r.appendChild(s2);
+ const s2=document.createElement('div');s2.className='as';s2.textContent=supName(k.sup)+(k.active?'':' · متوقف')+(k.days===undefined?'':(' · '+nf(k.days)+' يوم'+(k.days>=15?' · مكمل':'')));r.appendChild(s2);
  const b=document.createElement('div');b.className='ab';
  const e=document.createElement('button');e.type='button';e.className='s';e.textContent='تعديل';e.onclick=()=>aedit(k.code);
  const t=document.createElement('button');t.type='button';t.className='s';t.textContent=k.active?'إيقاف':'إرجاع';t.onclick=()=>atoggle(k.code);
