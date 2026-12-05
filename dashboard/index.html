@@ -159,13 +159,13 @@ function jsonp(a,p){return new Promise((ok,no)=>{
  s.onerror=()=>fin(()=>no(new Error('net')));
  s.src=EXEC+'?jsonp='+cb+'&a='+encodeURIComponent(a)+'&p='+encodeURIComponent(JSON.stringify(p||{}))+'&_='+Date.now();
  document.head.appendChild(s)})}
-function load(){const bad=()=>{$('upd').className='upd err';$('upd').textContent='مفيش اتصال، بحاول تاني...'};
+function load(){const bad=()=>{$('upd').className='upd err';$('upd').textContent='مفيش اتصال، بحاول تاني...';setTimeout(function(){if(!document.hidden)load()},4000)};
  if(typeof google!=='undefined'&&google.script&&google.script.run){google.script.run.withSuccessHandler(draw).withFailureHandler(bad).publicStats();return}
  jsonp('publicStats',{}).then(draw,bad)}
 load();setInterval(()=>{if(!document.hidden)load()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js')['catch'](function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){try{r.update()}catch(e){}})['catch'](function(){})})}
 </script>
 <footer class="cr"><span dir="ltr">© 2026 Mohamed Talat</span></footer>
 </main></body></html>
