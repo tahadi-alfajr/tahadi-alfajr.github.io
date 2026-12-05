@@ -15,6 +15,7 @@
 
 :root{--page:#f7f0e4;--ink:#3b2f25;--ink2:#76675a;--rule:#e2d4bf;--teal:#a47a4b;--sand:#efe3cf;--field:#fcf8f0}
 *{box-sizing:border-box}
+.cr{text-align:center;color:var(--ink4);font-size:12px;line-height:20px;padding:18px 8px 26px;letter-spacing:.2px}
 body{margin:0;background:var(--page);color:var(--ink);font:400 16px/26px "CairoAr",system-ui,Tahoma,sans-serif}
 main{max-width:640px;margin:auto;padding:24px}
 h1{font:700 28px/38px "CairoAr",Tahoma,sans-serif;margin:0 0 4px}
@@ -166,4 +167,5 @@ load();setInterval(()=>{if(!document.hidden)load()},10000);document.addEventList
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js')['catch'](function(){})})}
 </script>
+<footer class="cr"><span dir="ltr">© 2026 Mohamed Talat</span></footer>
 </main></body></html>
