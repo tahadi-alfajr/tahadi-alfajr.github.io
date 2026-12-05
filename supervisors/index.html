@@ -300,7 +300,7 @@ function row(k,tmp){const lb=document.createElement('label');lb.className='kid'+
   lb.appendChild(b);lb.appendChild(n);lb.appendChild(s);return lb}
  const c=document.createElement('input');c.type='checkbox';c.checked=!!k.present;c.dataset.code=k.code||'';c.onchange=upd;if(notStarted())c.disabled=true;
  const b=document.createElement('span');b.className='box';lb.appendChild(c);lb.appendChild(b);lb.appendChild(n);
- if(k.d!=null){const d=document.createElement('span');d.className='dn';d.dataset.n=k.d;d.textContent=nfg(k.d)+'/'+nfg(DAYS);lb.appendChild(d)}
+ if(ADM&&k.d!=null){const d=document.createElement('span');d.className='dn';d.dataset.n=k.d;d.textContent=nfg(k.d)+'/'+nfg(DAYS);lb.appendChild(d)} // العدّاد للأدمن بس
  return lb}
 function maybeEmpty(){const l=$('list');if(l.querySelector('.kid'))return;if(l.querySelector('.empty'))return;
  const d=document.createElement('div');d.className='empty';d.textContent='مفيش أسماء لسه. ضيف الأسماء من فوق.';l.appendChild(d)}
@@ -767,7 +767,7 @@ async function adminAdd(){const nm=$('aname'),b=$('abtn'),v=nm.value.trim();if(!
  catch(e){aamsg(errMsg(e),true)}
  b.disabled=false}
 // ---- سرعة الفتح: آخر نسخة محفوظة تظهر على طول، والسيرفر يحدّثها بعدين ----
-function snapSave(r){try{localStorage.setItem('fajr_last',JSON.stringify({at:Date.now(),name:r.name,dayNum:r.dayNum,today:r.today,start:r.start,days:r.days,group:r.group,sups:r.sups||[],date:r.date,kids:r.kids||[]}))}catch(e){}}
+function snapSave(r){try{const kd=(r.kids||[]).map(k=>ADM?k:{code:k.code,name:k.name,present:k.present});localStorage.setItem('fajr_last',JSON.stringify({at:Date.now(),name:r.name,dayNum:r.dayNum,today:r.today,start:r.start,days:r.days,group:r.group,sups:r.sups||[],date:r.date,kids:kd}))}catch(e){}} // المشرف العادي ميتخزنش عنده عدّاد أيام
 function snapGet(){try{const v=localStorage.getItem('fajr_last');return v?JSON.parse(v):null}catch(e){return null}}
 function paintSnap(sn){ // بترسم آخر نسخة محفوظة من غير ما تستنى السيرفر
  if(!sn||!sn.kids||!sn.kids.length)return false;
