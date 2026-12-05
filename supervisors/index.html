@@ -395,9 +395,10 @@ async function go(cred,tab,auto){
   else if(typeof navigator!=='undefined'&&navigator.onLine===false)t='مفيش نت على الموبايل. اتأكد من الشبكة وجرب تاني';
   else t='حصل خطأ: '+(m||'مش معروف')+'. جرب تاني، ولو اتكرر ابعت الرسالة دي.';
   $('lerr').textContent=t;if(m==='net'||m==='timeout'){$('lerr').innerHTML=t+' <a href="'+EXEC+'">افتح النسخة العادية</a>'}}}
+let SNAP={};
 function paintList(r){const l=$('list');$('msg').textContent='';$('msg').className='msg';
  TODAY=r.today;VIEW=r.date;DN=r.dayNum;paint();
- l.textContent='';const kids=r.kids||[];kids.forEach(k=>l.appendChild(row(k)));maybeEmpty();$('q').value='';upd();
+ l.textContent='';const kids=r.kids||[];SNAP={};kids.forEach(k=>{if(k.present)SNAP[k.code]=1});kids.forEach(k=>l.appendChild(row(k)));maybeEmpty();$('q').value='';upd();
  if(VIEW===TODAY)draftApply()}
 async function load(){try{const r=await callR('getDay',{date:VIEW});paintList(r)}
  catch(e){$('msg').className='msg err';$('msg').textContent='مش قادر أجيب الأسماء. جرب تحدّث الصفحة'}}
@@ -417,8 +418,9 @@ async function save(){const b=$('sv');if(b.disabled)return;
  if(!p.length){$('msg').className='msg err';$('msg').textContent='اختار اسم الأول';return}
  b.disabled=true;$('msg').className='msg';$('msg').textContent='بيتحفظ…';
  for(let attempt=0;attempt<2;attempt++){
-  try{const r=await call('saveDay',{date:VIEW,present:p});
+  try{const r=await call('saveDay',{date:VIEW,present:p,was:Object.keys(SNAP)});
    $('msg').textContent=(VIEW===TODAY?'تم الحفظ: ':'اتحفظ تعديل يوم '+nf(dnum(VIEW))+': ')+nf(p.length)+' حاضر';RPD=null;RR=null;
+   SNAP={};p.forEach(c=>SNAP[c]=1);
    draftClear();
    if(r&&r.dayNum&&r.dayNum!==dnum(VIEW))location.reload();
    b.disabled=false;return}
