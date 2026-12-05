@@ -1,6 +1,6 @@
 {
   "name": "تحدي الفجر — المشرفين",
-  "short_name": "تحدي الفجر",
+  "short_name": "المشرفين",
   "description": "متابعة حضور أطفال تحدي الفجر في القرية.",
   "lang": "ar",
   "dir": "rtl",
@@ -35,5 +35,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "/supervisors/"
 }
