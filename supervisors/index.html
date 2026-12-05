@@ -290,11 +290,12 @@ const ARD=['الأحد','الاثنين','الثلاثاء','الأربعاء','
 const ARM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function dfmt(s){const d=new Date(s+'T00:00:00Z');return ARD[d.getUTCDay()]+' '+nfg(d.getUTCDate())+' '+ARM[d.getUTCMonth()]+' '+nfg(d.getUTCFullYear())}
 function dnum(s){return Math.round((new Date(s+'T00:00:00Z')-new Date(START+'T00:00:00Z'))/864e5)+1}
+function notStarted(){return !!TODAY&&dnum(TODAY)<1}
 function row(k,tmp){const lb=document.createElement('label');lb.className='kid'+(tmp?' tmp':'');
  const n=document.createElement('span');n.className='nm';n.textContent=k.name;
  if(tmp){const b=document.createElement('span');b.className='box';const s=document.createElement('span');s.className='pend';s.textContent='بيتسجل…';
   lb.appendChild(b);lb.appendChild(n);lb.appendChild(s);return lb}
- const c=document.createElement('input');c.type='checkbox';c.checked=!!k.present;c.dataset.code=k.code||'';c.onchange=upd;
+ const c=document.createElement('input');c.type='checkbox';c.checked=!!k.present;c.dataset.code=k.code||'';c.onchange=upd;if(notStarted())c.disabled=true;
  const b=document.createElement('span');b.className='box';lb.appendChild(c);lb.appendChild(b);lb.appendChild(n);return lb}
 function maybeEmpty(){const l=$('list');if(l.querySelector('.kid'))return;if(l.querySelector('.empty'))return;
  const d=document.createElement('div');d.className='empty';d.textContent='مفيش أسماء لسه. ضيف الأسماء من فوق.';l.appendChild(d)}
@@ -304,13 +305,16 @@ function upd(){const all=document.querySelectorAll('#list input'),on=document.qu
  try{if(document.querySelectorAll('#list input').length)draftSave()}catch(e){}}
 function paint(){const fix=VIEW!==TODAY;
  $('tdMain').textContent='النهاردة: '+dfmt(TODAY);
- $('tdSub').textContent='يوم '+nf(dnum(TODAY))+' من '+nf(DAYS)+' · '+GROUP;
+ const ns=notStarted();
+ $('tdSub').textContent=ns?('التحدي يبدأ '+dfmt(START)+' · '+GROUP):('يوم '+nf(dnum(TODAY))+' من '+nf(DAYS)+' · '+GROUP);
+ $('sv').disabled=ns;
+ if(ns&&!fix){$('msg').className='msg';$('msg').textContent='التحدي لسه ما بدأش. أول يوم '+dfmt(START)+'.'}
  $('fixban').hidden=!fix;
  if(fix){$('fxT').textContent='بتعدل يوم '+nf(dnum(VIEW));$('fxD').textContent=dfmt(VIEW)}
  $('sv').textContent=fix?'حفظ تعديل يوم '+nf(dnum(VIEW)):'حفظ الحضور'}
 function openAdd(){$('addpanel').hidden=false;$('names').focus();try{$('addpanel').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function closeAdd(){$('addpanel').hidden=true;$('names').value='';$('addmsg').textContent=''}
-function allPresent(){const bx=[...document.querySelectorAll('#list input')];
+function allPresent(){if(notStarted()){return}const bx=[...document.querySelectorAll('#list input')];
  if(!bx.length){$('msg').className='msg err';$('msg').textContent='مفيش أسماء في القايمة';return}
  bx.forEach(c=>{c.checked=true});upd();
  $('msg').className='msg';$('msg').textContent='اتعلم الكل حاضر. شيل علامة اللي غايب وبعدين احفظ.'}
@@ -556,6 +560,7 @@ function errMsg(e){const m=String((e&&e.message)||'');
  if(m.indexOf('sup')>=0)return 'اختار مشرف من القايمة';
  if(m.indexOf('limit')>=0)return 'وصلنا للحد الأقصى من الأسماء';
  if(m.indexOf('code')>=0)return 'الطفل مش موجود، حدّث القايمة';
+ if(m.indexOf('notstarted')>=0)return 'التحدي لسه ما بدأش. أول يوم '+dfmt(START);
  if(m.indexOf('forbidden')>=0)return 'مش مسموح';
  return 'ماحصلش، جرب تاني'}
 function supName(s){return s==='admin'?'الأدمن':s}
