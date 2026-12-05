@@ -124,6 +124,7 @@ details summary{min-height:48px;display:flex;align-items:center;cursor:pointer;c
 .grid i.p{background:var(--teal);border-color:var(--teal)}.grid i.f{opacity:.35}
 .hint{color:var(--ink2);font-size:14px;margin:12px 0 0}
 </style></head><body><main>
+<div id="boot" hidden><h1>تحدي الفجر</h1><p class="sub">بيفتح…</p></div>
 <div id="login">
  <h1>تحدي الفجر</h1><p class="sub">دخول المشرفين</p>
  <label class="f" for="pass">كود المشرف</label>
@@ -368,23 +369,25 @@ async function go(cred,tab,auto){
   P=r.token||P;
   ADM=r.admin;ME=r.name||'';DN=r.dayNum;TODAY=r.today;VIEW=r.today;START=r.start;DAYS=r.days;GROUP=r.group||'القرية';ASUP=r.sups||[];
   if(r.token)ssave(tab||'att');LASTACT=Date.now();LASTPING=Date.now();$('pass').value='';
-  $('login').hidden=true;$('app').hidden=false;$('who').textContent=r.name;$('lo').hidden=false;
+  $('boot').hidden=true;$('login').hidden=true;$('app').hidden=false;$('who').textContent=r.name;$('lo').hidden=false;
   $('tabs').hidden=!r.admin;$('fixbox').hidden=!r.admin;
   $('fxDate').min=START;$('fxDate').max=TODAY;$('fxDate').value=TODAY;
   if(r.admin)hShow(r.health);
-  paint();load();
+  paint();
+  if(r.kids&&r.date&&r.date===r.today){paintList(r)}else{load()}
   if(tab&&tab!=='att'){try{show(tab)}catch(e){}}}
- catch(e){const m=String(e&&e.message||'');let t;
+ catch(e){$('boot').hidden=true;$('login').hidden=false;$('app').hidden=true;const m=String(e&&e.message||'');let t;
   if(auto){sclear();P=''}
   if(m.indexOf('locked')>=0)t='محاولات كتير غلط. استنى ٥ دقايق وجرب تاني';
   else if(m==='bad')t=auto?'خلص وقت الجلسة. ادخل الكود تاني.':'الكود غلط، جرب تاني';
   else if(typeof navigator!=='undefined'&&navigator.onLine===false)t='مفيش نت على الموبايل. اتأكد من الشبكة وجرب تاني';
   else t='حصل خطأ: '+(m||'مش معروف')+'. جرب تاني، ولو اتكرر ابعت الرسالة دي.';
   $('lerr').textContent=t;if(m==='net'||m==='timeout'){$('lerr').innerHTML=t+' <a href="'+EXEC+'">افتح النسخة العادية</a>'}}}
-async function load(){const l=$('list');$('msg').textContent='';$('msg').className='msg';
- try{const r=await callR('getDay',{date:VIEW});TODAY=r.today;VIEW=r.date;DN=r.dayNum;paint();
-  l.textContent='';const kids=r.kids||[];kids.forEach(k=>l.appendChild(row(k)));maybeEmpty();$('q').value='';upd();
-  if(VIEW===TODAY)draftApply()}
+function paintList(r){const l=$('list');$('msg').textContent='';$('msg').className='msg';
+ TODAY=r.today;VIEW=r.date;DN=r.dayNum;paint();
+ l.textContent='';const kids=r.kids||[];kids.forEach(k=>l.appendChild(row(k)));maybeEmpty();$('q').value='';upd();
+ if(VIEW===TODAY)draftApply()}
+async function load(){try{const r=await callR('getDay',{date:VIEW});paintList(r)}
  catch(e){$('msg').className='msg err';$('msg').textContent='مش قادر أجيب الأسماء. جرب تحدّث الصفحة'}}
 function dkey(){return 'fajr_draft_'+nrm(ME)+'_'+TODAY}
 function draftSave(){try{const p=[...document.querySelectorAll('#list input:checked')].map(c=>c.dataset.code).filter(Boolean);
@@ -753,7 +756,7 @@ function lockNow(msg){if(!P)return;try{call('logout')}catch(e){}sclear();P='';ME
 async function logout(){try{await call('logout')}catch(e){}sclear();P='';ME='';ADM=false;
  $('app').hidden=true;$('login').hidden=false;$('lo').hidden=true;$('pass').value='';$('lerr').textContent=''}
 (function boot(){try{localStorage.removeItem('fajr_sess')}catch(e){} // نسخة قديمة تتشال
- let s=bootObj();if(!s)s=sread();if(s&&s.t){P=s.t;go(s.t,s.w||s.tab||'att',true)}})();
+ let s=bootObj();if(!s)s=sread();if(s&&s.t){P=s.t;$('login').hidden=true;$('boot').hidden=false;go(s.t,s.w||s.tab||'att',true)}})();
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,touch,{passive:true}));
 setInterval(async()=>{if(!P)return;
  if(Date.now()-LASTACT>IDLE_MS){lockNow();return}
