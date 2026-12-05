@@ -380,7 +380,7 @@ async function go(cred,tab,auto){
   else if(m==='bad')t=auto?'خلص وقت الجلسة. ادخل الكود تاني.':'الكود غلط، جرب تاني';
   else if(typeof navigator!=='undefined'&&navigator.onLine===false)t='مفيش نت على الموبايل. اتأكد من الشبكة وجرب تاني';
   else t='حصل خطأ: '+(m||'مش معروف')+'. جرب تاني، ولو اتكرر ابعت الرسالة دي.';
-  $('lerr').textContent=t}}
+  $('lerr').textContent=t;if(m==='net'||m==='timeout'){$('lerr').innerHTML=t+' <a href="'+EXEC+'">افتح النسخة العادية</a>'}}}
 async function load(){const l=$('list');$('msg').textContent='';$('msg').className='msg';
  try{const r=await callR('getDay',{date:VIEW});TODAY=r.today;VIEW=r.date;DN=r.dayNum;paint();
   l.textContent='';const kids=r.kids||[];kids.forEach(k=>l.appendChild(row(k)));maybeEmpty();$('q').value='';upd();
