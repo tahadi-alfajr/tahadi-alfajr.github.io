@@ -782,7 +782,7 @@ async function loginCall(auto){ // ٣ محاولات لو المشكلة في ا
 function dirtyList(){const p=[...document.querySelectorAll('#list input:checked')].map(c=>c.dataset.code).filter(Boolean),a=Object.keys(SNAP);
  if(p.length!==a.length)return true;const s={};p.forEach(c=>s[c]=1);return a.some(c=>!s[c])}
 async function quiet(){ // تحديث صامت لأرقام المشرفين التانيين، من غير ما يمسح تعديل لسه ماتحفظش
- if(!P||$('app').hidden||VIEW!==TODAY||dirtyList())return;
+ if(!P||$('app').hidden||VIEW!==TODAY||dirtyList()||$('q').value.trim())return;
  try{const r=await call('getDay',{date:VIEW});paintList(r);if(typeof RR!=='undefined')RR=null}catch(e){}}
 setInterval(quiet,45000);
 const BOOTRAW='__BOOT__', IDLE_MS=15*60*1000, PING_MS=4*60*1000;
