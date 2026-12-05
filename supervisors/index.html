@@ -808,7 +808,7 @@ async function logout(){try{await call('logout')}catch(e){}sclear();P='';ME='';A
 (function boot(){try{localStorage.removeItem('fajr_sess')}catch(e){} // نسخة قديمة تتشال
  let s=bootObj();if(!s)s=sread();
  if(s&&s.t){P=s.t;$('login').hidden=true;$('boot').hidden=false;paintSnap(snapGet());go(s.t,s.w||s.tab||'att',true)}
- else{jget('a=publicStats')['catch'](function(){})} // تسخين السيرفر بدري قبل ما يكتب الكود
+ else{setTimeout(function(){try{fetch(EXEC+'?jsonp=warm&a=publicStats&_='+Date.now(),{mode:'no-cors',credentials:'omit'})['catch'](function(){})}catch(e){}},300)} // تسخين السيرفر بدري قبل ما يكتب الكود
 })();
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,touch,{passive:true}));
 setInterval(async()=>{if(!P)return;
