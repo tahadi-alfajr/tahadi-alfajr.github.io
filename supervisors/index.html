@@ -381,7 +381,7 @@ function rrender(){
 async function go(cred,tab,auto){
  if(cred===undefined)cred=$('pass').value;
  P=String(cred||'');$('lerr').textContent='';
- try{const r=await callR('login');
+ try{const r=await loginCall(auto);
   P=r.token||P;
   ADM=r.admin;ME=r.name||'';DN=r.dayNum;TODAY=r.today;VIEW=r.today;START=r.start;DAYS=r.days;GROUP=r.group||'القرية';ASUP=r.sups||[];
   if(r.token)ssave(tab||'att');LASTACT=Date.now();LASTPING=Date.now();$('pass').value='';
@@ -389,6 +389,7 @@ async function go(cred,tab,auto){
   $('tabs').hidden=!r.admin;$('fixbox').hidden=!r.admin;
   $('fxDate').min=START;$('fxDate').max=TODAY;$('fxDate').value=TODAY;
   if(r.admin)hShow(r.health);
+  snapSave(r); // آخر نسخة ناجحة تتخزن على الموبايل عشان تفتح على طول
   paint();
   if(r.kids&&r.date&&r.date===r.today){paintList(r)}else{load()}
   if(tab&&tab!=='att'){try{show(tab)}catch(e){}}}
@@ -754,6 +755,36 @@ async function adminAdd(){const nm=$('aname'),b=$('abtn'),v=nm.value.trim();if(!
   aamsg('اتضاف '+r.kid.name+' ('+r.kid.code+')',false);$('aname').focus()}
  catch(e){aamsg(errMsg(e),true)}
  b.disabled=false}
+// ---- سرعة الفتح: آخر نسخة محفوظة تظهر على طول، والسيرفر يحدّثها بعدين ----
+function snapSave(r){try{localStorage.setItem('fajr_last',JSON.stringify({at:Date.now(),name:r.name,dayNum:r.dayNum,today:r.today,start:r.start,days:r.days,group:r.group,sups:r.sups||[],date:r.date,kids:r.kids||[]}))}catch(e){}}
+function snapGet(){try{const v=localStorage.getItem('fajr_last');return v?JSON.parse(v):null}catch(e){return null}}
+function paintSnap(sn){ // بترسم آخر نسخة محفوظة من غير ما تستنى السيرفر
+ if(!sn||!sn.kids||!sn.kids.length)return false;
+ try{
+  ME=sn.name||ME;DN=sn.dayNum||DN;TODAY=sn.today||TODAY;VIEW=sn.date||TODAY;START=sn.start||START;DAYS=sn.days||DAYS;GROUP=sn.group||GROUP;
+  $('boot').hidden=true;$('login').hidden=true;$('app').hidden=false;$('who').textContent=ME;$('lo').hidden=false;
+  paintList(sn);
+  if(!notStarted()){$('msg').className='msg';$('msg').textContent='بيتحدّث…'}
+  return true
+ }catch(e){return false}
+}
+async function loginCall(auto){ // ٣ محاولات لو المشكلة في الشبكة، مش في الكود
+ let last=null;
+ for(let i=0;i<3;i++){
+  try{return await call('login')}
+  catch(e){last=e;const m=String(e&&e.message||'');
+   if(m==='bad'||m==='locked'||m==='forbidden'||m==='notstarted')throw e;
+   if(auto){$('boot').hidden=false;const p=$('boot').querySelector('.sub');if(p)p.textContent='بيحاول يفتح تاني… ('+nf(i+1)+')'}
+   await new Promise(function(r){setTimeout(r,1200*(i+1))})
+  }
+ }
+ throw last}
+function dirtyList(){const p=[...document.querySelectorAll('#list input:checked')].map(c=>c.dataset.code).filter(Boolean),a=Object.keys(SNAP);
+ if(p.length!==a.length)return true;const s={};p.forEach(c=>s[c]=1);return a.some(c=>!s[c])}
+async function quiet(){ // تحديث صامت لأرقام المشرفين التانيين، من غير ما يمسح تعديل لسه ماتحفظش
+ if(!P||$('app').hidden||VIEW!==TODAY||dirtyList())return;
+ try{const r=await call('getDay',{date:VIEW});paintList(r);if(typeof RR!=='undefined')RR=null}catch(e){}}
+setInterval(quiet,45000);
 const BOOTRAW='__BOOT__', IDLE_MS=15*60*1000, PING_MS=4*60*1000;
 let LASTACT=Date.now(), LASTPING=Date.now();
 function bootObj(){if(!BOOTRAW||BOOTRAW.charAt(0)!=='{')return null;try{return JSON.parse(BOOTRAW)}catch(e){return null}}
@@ -775,7 +806,10 @@ function lockNow(msg){if(!P)return;try{call('logout')}catch(e){}sclear();P='';ME
 async function logout(){try{await call('logout')}catch(e){}sclear();P='';ME='';ADM=false;
  $('app').hidden=true;$('login').hidden=false;$('lo').hidden=true;$('pass').value='';$('lerr').textContent=''}
 (function boot(){try{localStorage.removeItem('fajr_sess')}catch(e){} // نسخة قديمة تتشال
- let s=bootObj();if(!s)s=sread();if(s&&s.t){P=s.t;$('login').hidden=true;$('boot').hidden=false;go(s.t,s.w||s.tab||'att',true)}})();
+ let s=bootObj();if(!s)s=sread();
+ if(s&&s.t){P=s.t;$('login').hidden=true;$('boot').hidden=false;paintSnap(snapGet());go(s.t,s.w||s.tab||'att',true)}
+ else{jget('a=publicStats')['catch'](function(){})} // تسخين السيرفر بدري قبل ما يكتب الكود
+})();
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,touch,{passive:true}));
 setInterval(async()=>{if(!P)return;
  if(Date.now()-LASTACT>IDLE_MS){lockNow();return}
@@ -789,7 +823,7 @@ document.addEventListener('visibilitychange',async()=>{
  try{const t=await call('today');if(t&&t.today&&t.today!==TODAY)location.reload()}catch(e){}});
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js')['catch'](function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){try{r.update()}catch(e){}})['catch'](function(){})})}
 (function(){var IP=null,b=document.getElementById('ins');
  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();IP=e;if(b)b.hidden=false});
  window.addEventListener('appinstalled',function(){if(b)b.hidden=true;IP=null});
