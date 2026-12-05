@@ -115,6 +115,7 @@ button.s{background:var(--field);color:var(--ink);border-color:var(--rule)}
 @keyframes pop{0%{transform:scale(.2);opacity:0}65%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
 .kid input:focus-visible+.box{outline:2px solid var(--ink);outline-offset:2px}
 .nm{flex:1}
+.dn{flex:none;font-size:13px;font-weight:600;color:var(--ink2);background:var(--field);border:1px solid var(--rule);border-radius:999px;padding:2px 9px;min-width:54px;text-align:center;direction:ltr;unicode-bidi:isolate}
 .empty{color:var(--ink2);padding:20px 0}
 .msg{color:var(--teal);font-weight:600;margin-top:12px;min-height:24px}
 .err{color:var(--red)}
@@ -291,14 +292,16 @@ const nfg=n=>Number(n).toLocaleString('ar-EG',{useGrouping:false});
 const ARD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const ARM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function dfmt(s){const d=new Date(s+'T00:00:00Z');return ARD[d.getUTCDay()]+' '+nfg(d.getUTCDate())+' '+ARM[d.getUTCMonth()]+' '+nfg(d.getUTCFullYear())}
-function dnum(s){return Math.round((new Date(s+'T00:00:00Z')-new Date(START+'T00:00:00Z'))/864e5)+1}
+function dnum(s){return Math.min(DAYS,Math.round((new Date(s+'T00:00:00Z')-new Date(START+'T00:00:00Z'))/864e5)+1)} // مفيش يوم ٣١: بعد اليوم ٣٠ يقف عند ٣٠
 function notStarted(){return !!TODAY&&dnum(TODAY)<1}
 function row(k,tmp){const lb=document.createElement('label');lb.className='kid'+(tmp?' tmp':'');
  const n=document.createElement('span');n.className='nm';n.textContent=k.name;
  if(tmp){const b=document.createElement('span');b.className='box';const s=document.createElement('span');s.className='pend';s.textContent='بيتسجل…';
   lb.appendChild(b);lb.appendChild(n);lb.appendChild(s);return lb}
  const c=document.createElement('input');c.type='checkbox';c.checked=!!k.present;c.dataset.code=k.code||'';c.onchange=upd;if(notStarted())c.disabled=true;
- const b=document.createElement('span');b.className='box';lb.appendChild(c);lb.appendChild(b);lb.appendChild(n);return lb}
+ const b=document.createElement('span');b.className='box';lb.appendChild(c);lb.appendChild(b);lb.appendChild(n);
+ if(k.d!=null){const d=document.createElement('span');d.className='dn';d.dataset.n=k.d;d.textContent=nfg(k.d)+'/'+nfg(DAYS);lb.appendChild(d)}
+ return lb}
 function maybeEmpty(){const l=$('list');if(l.querySelector('.kid'))return;if(l.querySelector('.empty'))return;
  const d=document.createElement('div');d.className='empty';d.textContent='مفيش أسماء لسه. ضيف الأسماء من فوق.';l.appendChild(d)}
 function upd(){const all=document.querySelectorAll('#list input'),on=document.querySelectorAll('#list input:checked');
@@ -407,6 +410,13 @@ function paintList(r){const l=$('list');$('msg').textContent='';$('msg').classNa
  if(VIEW===TODAY)draftApply()}
 async function load(){try{const r=await callR('getDay',{date:VIEW});paintList(r)}
  catch(e){$('msg').className='msg err';$('msg').textContent='مش قادر أجيب الأسماء. جرب تحدّث الصفحة'}}
+function bumpCounts(was,now){ // عدّاد الأيام اللي جنب الاسم بيتحدّث بعد الحفظ على طول
+ const A={},B={};(was||[]).forEach(c=>A[c]=1);(now||[]).forEach(c=>B[c]=1);
+ document.querySelectorAll('#list input').forEach(inp=>{const c=inp.dataset.code;if(!c)return;
+  const add=B[c]&&!A[c],rem=A[c]&&!B[c];if(!add&&!rem)return;
+  const lb=inp.closest('.kid'),s=lb&&lb.querySelector('.dn');if(!s)return;
+  let v=parseInt(s.dataset.n||'0',10)+(add?1:-1);if(v<0)v=0;
+  s.dataset.n=v;s.textContent=nfg(v)+'/'+nfg(DAYS)})}
 function dkey(){return 'fajr_draft_'+nrm(ME)+'_'+TODAY}
 function draftSave(){try{const p=[...document.querySelectorAll('#list input:checked')].map(c=>c.dataset.code).filter(Boolean);
  localStorage.setItem(dkey(),JSON.stringify({at:Date.now(),codes:p}))}catch(e){}}
@@ -425,11 +435,12 @@ async function save(){const b=$('sv');if(b.disabled)return;
  for(let attempt=0;attempt<2;attempt++){
   try{const r=await call('saveDay',{date:VIEW,present:p,was:Object.keys(SNAP)});
    $('msg').textContent=(VIEW===TODAY?'تم الحفظ: ':'اتحفظ تعديل يوم '+nf(dnum(VIEW))+': ')+nf(p.length)+' حاضر';RPD=null;RR=null;
-   SNAP={};p.forEach(c=>SNAP[c]=1);
+   bumpCounts(Object.keys(SNAP),p);SNAP={};p.forEach(c=>SNAP[c]=1);
    draftClear();
    if(r&&r.dayNum&&r.dayNum!==dnum(VIEW))location.reload();
    b.disabled=false;return}
   catch(e){const m=String((e&&e.message)||'');
+   if(m==='date'){$('msg').className='msg';$('msg').textContent='التحدي خلص — ٣٠ يوم. الأرقام للعرض بس.';b.disabled=false;return}
    if(m.includes('stale')){$('msg').className='msg err';$('msg').textContent='اليوم اتغير. بنحدّث الصفحة…';setTimeout(()=>location.reload(),900);b.disabled=false;return}
    if(attempt===0){$('msg').textContent='بيحاول تاني…';await new Promise(r=>setTimeout(r,2000));continue}
    const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||/network|failed to fetch|timed out|timeout|connection|offline/i.test(m);
