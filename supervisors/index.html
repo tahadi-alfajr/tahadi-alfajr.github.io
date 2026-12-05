@@ -264,17 +264,25 @@ let P='',DN=0,ADM=false,TODAY='',VIEW='',START='',DAYS=30,GROUP='القرية',M
 const $=i=>document.getElementById(i);
 const EXEC='https://script.google.com/macros/s/AKfycbyg-I99fq_w_6VIwcMCE3_LMlFmnZ3oCezWp_WxqEXc0UfUv1IfUnpDNJ9Gujv38Flkzg/exec';
 let JC=0;
-function jsonp(a,p){return new Promise((ok,no)=>{ // نفس النداء من غير google.script.run (نسخة الموقع القابل للتثبيت)
- const cb='__j'+(++JC),s=document.createElement('script');let done=false;
- const fin=f=>{if(done)return;done=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=void 0}if(s.parentNode)s.parentNode.removeChild(s);f()};
+function rnd(){let s='';const A='abcdefghijklmnopqrstuvwxyz0123456789';
+ try{const c=crypto.getRandomValues(new Uint8Array(20));for(let i=0;i<c.length;i++)s+=A[c[i]%A.length]}catch(e){for(let i=0;i<20;i++)s+=A[Math.floor(Math.random()*A.length)]}
+ return s}
+function jget(q){return new Promise((ok,no)=>{ // GET بالـ nonce بس، من غير أي كود أو بيانات
+ const cb='__j'+(++JC),sc=document.createElement('script');let done=false;
+ const fin=f=>{if(done)return;done=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=void 0}if(sc.parentNode)sc.parentNode.removeChild(sc);f()};
  const tm=setTimeout(()=>fin(()=>no(new Error('timeout'))),30000);
  window[cb]=d=>fin(()=>{(d&&d.ok)?ok(d.r):no(new Error(d&&d.e?d.e:'bad'))});
- s.onerror=()=>fin(()=>no(new Error('net')));
- s.src=EXEC+'?jsonp='+cb+'&a='+encodeURIComponent(a)+'&p='+encodeURIComponent(JSON.stringify(p||{}))+'&pass='+encodeURIComponent(P||'')+'&_='+Date.now();
- document.head.appendChild(s)})}
+ sc.onerror=()=>fin(()=>no(new Error('net')));
+ sc.src=EXEC+'?'+q+'&jsonp='+cb+'&_='+Date.now();document.head.appendChild(sc)})}
+function post(a,p){ // الكود والتوكن والبيانات بتروح في جسم الطلب، مش في الرابط
+ return new Promise((ok,no)=>{
+  const n=rnd(),body=JSON.stringify({a:a,p:p||{},pass:P||'',n:n});
+  const back=()=>setTimeout(()=>jget('n='+n).then(ok,no),700);
+  let f;try{f=fetch(EXEC,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body})}catch(e){back();return}
+  f.then(r=>r.text()).then(t=>{const d=JSON.parse(t);(d&&d.ok)?ok(d.r):no(new Error(d&&d.e?d.e:'bad'))}).catch(back)})}
 const call=(a,p)=>(typeof google!=='undefined'&&google.script&&google.script.run)
  ? new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(P,a,p||{}))
- : jsonp(a,p);
+ : post(a,p);
 const callR=(a,p)=>call(a,p).catch(()=>new Promise((ok,no)=>setTimeout(()=>call(a,p).then(ok,no),1200))); // one retry for reads
 const nf=n=>Number(n).toLocaleString('ar-EG');
 const nfg=n=>Number(n).toLocaleString('ar-EG',{useGrouping:false});
@@ -744,7 +752,7 @@ function ssave(tab){ // الجلسة تعيش في التاب المفتوح ب�
  const w=tab||'att',d=JSON.stringify({t:P,w:w,tab:w,at:Date.now()});
  try{localStorage.removeItem('fajr_sess')}catch(e){}
  try{sessionStorage.setItem('fajr_sess',d)}catch(e){}
- try{google.script.history.replace(null,{t:P,w:w},null)}catch(e){}}
+ try{google.script.history.replace(null,{},null)}catch(e){}}
 function sclear(){
  try{localStorage.removeItem('fajr_sess')}catch(e){}
  try{sessionStorage.removeItem('fajr_sess')}catch(e){}
