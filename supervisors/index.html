@@ -703,7 +703,7 @@ function drender(){const st=DPD;if(!st)return;
  $('qabest').textContent=st.daily.length?('يوم '+nfg(bi+1)+' ('+nf(st.daily[bi])+')'):'-'}
 async function backupNow(){exMsg('بيعمل نسخة…',false);
  try{const r=await call('backupNow');
-  exMsg(r.existed?'ملف النهاردة موجود بالفعل في فولدر Fajr Backups':'اتعمل ملف Excel للنهاردة في فولدر Fajr Backups',false)}
+  exMsg(r.existed?'في نسخة للنهاردة بالفعل في فولدر Backups في الدرايف':'اتعملت نسخة جديدة في فولدر Backups في الدرايف',false)}
  catch(e){exMsg('النسخة ماتعملتش، جرب تاني',true)}}
 
 function admOpenAdd(){$('admaddpanel').hidden=false;$('aname').focus();try{$('admaddpanel').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
