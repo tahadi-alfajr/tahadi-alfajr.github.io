@@ -26,6 +26,7 @@ h2{font:700 21px/30px "CairoAr",Tahoma,sans-serif;margin:28px 0 12px}
 .card{background:var(--field);border-radius:8px;padding:16px;margin:16px 0}
 .prog{height:10px;background:var(--rule);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--teal);width:0}
 .cap{color:var(--ink2);font-size:14px;margin-top:8px}
+.cempty{height:160px;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:15px}
 svg{width:100%;height:160px;display:block}
 .seg{display:flex;margin:0 0 12px;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--field)}
 .seg button{margin:0;border:0;border-radius:0;background:transparent;color:var(--ink2);min-height:46px;font-size:15px;flex:1;font-weight:700;font-family:inherit;cursor:pointer}
@@ -60,7 +61,7 @@ svg{width:100%;height:160px;display:block}
 <div class="row"><span>أفضل يوم</span><b id="abest">-</b></div>
 </div>
 <h2>الحضور كل يوم</h2>
-<div class="card"><svg id="ch" viewBox="0 0 300 160" preserveAspectRatio="none" role="img" aria-label="عدد الحاضرين يومياً"></svg><div class="cap">كل عمود هو عدد اللي حضروا في يوم من أيام التحدي.</div></div>
+<div class="card"><svg id="ch" viewBox="0 0 300 160" preserveAspectRatio="none" role="img" aria-label="عدد الحاضرين يومياً"></svg><div class="cempty" id="cempty" hidden>لسه مفيش حضور</div><div class="cap">كل عمود هو عدد اللي حضروا في يوم من أيام التحدي.</div></div>
 <div class="shrow">
  <button type="button" class="shbtn" id="shb" onclick="shareIt()">
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7 15.4 6.3M8.6 13.3 15.4 17.7"/></svg>
@@ -80,6 +81,7 @@ function draw(s){$('day').textContent=s.notStarted?('التحدي يبدأ '+s.s
  const p=s.total?Math.round(100*s.presentToday/s.total):0;$('pt').textContent=nf(s.presentToday)+' ('+nf(p)+'٪)';$('c15').textContent=nf(s.completed15);$('pg').style.width=p+'%';
  const sv=$('ch'),NS='http://www.w3.org/2000/svg',max=Math.max(1,s.total,...s.daily);sv.textContent='';const w=300/s.days;
  s.daily.forEach((v,i)=>{const h=150*v/max,r=document.createElementNS(NS,'rect');r.setAttribute('x',300-(i+1)*w+1);r.setAttribute('width',Math.max(1,w-2));r.setAttribute('y',155-h);r.setAttribute('height',Math.max(h,1));r.setAttribute('rx','2');r.setAttribute('fill',i===s.day-1?'#a47a4b':'#cdb89a');sv.appendChild(r)});
+ const empty=!s.daily.some(v=>v>0);sv.hidden=empty;$('cempty').hidden=!empty;
  const sum=s.daily.reduce((a,b)=>a+b,0),nn=Math.max(1,s.daily.length);
  let bi=0;s.daily.forEach((v,i)=>{if(v>s.daily[bi])bi=i});
  LAST=s;
@@ -116,10 +118,12 @@ function drawCard(mode){
  const bx=80,bw=920,base=880,top=575,n=daily.length,gap=n>20?6:10,w=Math.max(6,(bw-gap*(n-1))/Math.max(1,n));
  x.strokeStyle='#e2d4bf';x.lineWidth=2;x.beginPath();x.moveTo(bx,base+1);x.lineTo(bx+bw,base+1);x.stroke();
  const mx=Math.max(1,Math.max.apply(null,daily));
+ const anyD=daily.some(v=>v>0);
  for(let i=0;i<n;i++){
   const v=daily[i],h=Math.round((base-top)*v/mx),X=bx+(n-1-i)*(w+gap);
-  rrct(x,X,base-h,w,Math.max(2,h),6,(i===n-1)?'#a47a4b':'#dccbb2');
+  if(anyD)rrct(x,X,base-h,w,Math.max(2,h),6,(i===n-1)?'#a47a4b':'#dccbb2');
  }
+ if(!anyD){x.fillStyle='#8c7d6e';x.font='400 32px CairoAr,Tahoma,sans-serif';x.fillText('لسه مفيش حضور',W/2,(top+base)/2)}
  x.fillStyle='#76675a';x.font='400 22px CairoAr,Tahoma,sans-serif';
  const step=n>15?5:1;
  for(let i=0;i<n;i++){if((i+1)%step===0){x.fillText(nf(i+1),bx+(n-1-i)*(w+gap)+w/2,base+36)}}
