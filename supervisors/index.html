@@ -312,7 +312,7 @@ function paint(){const fix=VIEW!==TODAY;
  $('tdMain').textContent='النهاردة: '+dfmt(TODAY);
  const ns=notStarted();
  $('tdSub').textContent=ns?('التحدي يبدأ '+dfmt(START)+' · '+GROUP):('يوم '+nf(dnum(TODAY))+' من '+nf(DAYS)+' · '+GROUP);
- $('sv').disabled=ns||LCK;
+ $('sv').disabled=ns||LCK;$('allb').disabled=ns||LCK;
  if(ns&&!fix){$('msg').className='msg';$('msg').textContent='التحدي لسه ما بدأش. أول يوم '+dfmt(START)+'.'}
  else if(LCK&&!fix){$('msg').className='msg';$('msg').textContent='التحضير اتقفل الساعة ١٢ الضهر. الأرقام للعرض بس — كلّم الأدمن لو فيه تصحيح.'}
  $('fixban').hidden=!fix;
