@@ -263,7 +263,7 @@ details summary{min-height:48px;display:flex;align-items:center;cursor:pointer;c
 </div>
 </div>
 <script>
-let P='',DN=0,ADM=false,TODAY='',VIEW='',START='',DAYS=30,GROUP='القرية',ME='';
+let P='',DN=0,ADM=false,TODAY='',VIEW='',START='',DAYS=30,GROUP='القرية',ME='',LCK=false;
 const $=i=>document.getElementById(i);
 const EXEC='https://script.google.com/macros/s/AKfycbyg-I99fq_w_6VIwcMCE3_LMlFmnZ3oCezWp_WxqEXc0UfUv1IfUnpDNJ9Gujv38Flkzg/exec';
 let JC=0;
@@ -298,7 +298,7 @@ function row(k,tmp){const lb=document.createElement('label');lb.className='kid'+
  const n=document.createElement('span');n.className='nm';n.textContent=k.name;
  if(tmp){const b=document.createElement('span');b.className='box';const s=document.createElement('span');s.className='pend';s.textContent='بيتسجل…';
   lb.appendChild(b);lb.appendChild(n);lb.appendChild(s);return lb}
- const c=document.createElement('input');c.type='checkbox';c.checked=!!k.present;c.dataset.code=k.code||'';c.onchange=upd;if(notStarted())c.disabled=true;
+ const c=document.createElement('input');c.type='checkbox';c.checked=!!k.present;c.dataset.code=k.code||'';c.onchange=upd;if(notStarted()||LCK)c.disabled=true;
  const b=document.createElement('span');b.className='box';lb.appendChild(c);lb.appendChild(b);lb.appendChild(n);
  if(ADM&&k.d!=null){const d=document.createElement('span');d.className='dn';d.dataset.n=k.d;d.textContent=nfg(k.d)+'/'+nfg(DAYS);lb.appendChild(d)} // العدّاد للأدمن بس
  return lb}
@@ -312,14 +312,15 @@ function paint(){const fix=VIEW!==TODAY;
  $('tdMain').textContent='النهاردة: '+dfmt(TODAY);
  const ns=notStarted();
  $('tdSub').textContent=ns?('التحدي يبدأ '+dfmt(START)+' · '+GROUP):('يوم '+nf(dnum(TODAY))+' من '+nf(DAYS)+' · '+GROUP);
- $('sv').disabled=ns;
+ $('sv').disabled=ns||LCK;
  if(ns&&!fix){$('msg').className='msg';$('msg').textContent='التحدي لسه ما بدأش. أول يوم '+dfmt(START)+'.'}
+ else if(LCK&&!fix){$('msg').className='msg';$('msg').textContent='التحضير اتقفل الساعة ١٢ الضهر. الأرقام للعرض بس — كلّم الأدمن لو فيه تصحيح.'}
  $('fixban').hidden=!fix;
  if(fix){$('fxT').textContent='بتعدل يوم '+nf(dnum(VIEW));$('fxD').textContent=dfmt(VIEW)}
  $('sv').textContent=fix?'حفظ تعديل يوم '+nf(dnum(VIEW)):'حفظ الحضور'}
 function openAdd(){$('addpanel').hidden=false;$('names').focus();try{$('addpanel').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function closeAdd(){$('addpanel').hidden=true;$('names').value='';$('addmsg').textContent=''}
-function allPresent(){if(notStarted()){return}const bx=[...document.querySelectorAll('#list input')];
+function allPresent(){if(notStarted()||LCK){return}const bx=[...document.querySelectorAll('#list input')];
  if(!bx.length){$('msg').className='msg err';$('msg').textContent='مفيش أسماء في القايمة';return}
  bx.forEach(c=>{c.checked=true});upd();
  $('msg').className='msg';$('msg').textContent='اتعلم الكل حاضر. شيل علامة اللي غايب وبعدين احفظ.'}
@@ -386,7 +387,7 @@ async function go(cred,tab,auto){
  P=String(cred||'');$('lerr').textContent='';
  try{const r=await loginCall(auto);
   P=r.token||P;
-  ADM=r.admin;ME=r.name||'';DN=r.dayNum;TODAY=r.today;VIEW=r.today;START=r.start;DAYS=r.days;GROUP=r.group||'القرية';ASUP=r.sups||[];
+  ADM=r.admin;ME=r.name||'';DN=r.dayNum;TODAY=r.today;VIEW=r.today;START=r.start;DAYS=r.days;GROUP=r.group||'القرية';ASUP=r.sups||[];LCK=!!r.locked;
   if(r.token)ssave(tab||'att');LASTACT=Date.now();LASTPING=Date.now();$('pass').value='';
   $('boot').hidden=true;$('login').hidden=true;$('app').hidden=false;$('who').textContent=r.name;$('lo').hidden=false;
   $('tabs').hidden=!r.admin;$('fixbox').hidden=!r.admin;
@@ -405,7 +406,7 @@ async function go(cred,tab,auto){
   $('lerr').textContent=t;if(m==='net'||m==='timeout'){$('lerr').innerHTML=t+' <a href="'+EXEC+'">افتح النسخة العادية</a>'}}}
 let SNAP={};
 function paintList(r){const l=$('list');$('msg').textContent='';$('msg').className='msg';
- TODAY=r.today;VIEW=r.date;DN=r.dayNum;paint();
+ TODAY=r.today;VIEW=r.date;DN=r.dayNum;LCK=!!r.locked;paint();
  l.textContent='';const kids=r.kids||[];SNAP={};kids.forEach(k=>{if(k.present)SNAP[k.code]=1});kids.forEach(k=>l.appendChild(row(k)));maybeEmpty();$('q').value='';upd();
  if(VIEW===TODAY)draftApply()}
 async function load(){try{const r=await callR('getDay',{date:VIEW});paintList(r)}
@@ -422,13 +423,14 @@ function draftSave(){try{const p=[...document.querySelectorAll('#list input:chec
  localStorage.setItem(dkey(),JSON.stringify({at:Date.now(),codes:p}))}catch(e){}}
 function draftGet(){try{const v=localStorage.getItem(dkey());return v?JSON.parse(v):null}catch(e){return null}}
 function draftClear(){try{localStorage.removeItem(dkey())}catch(e){}$('draft').hidden=true}
-function draftApply(){const d=draftGet();if(!d||!d.codes)return false;
+function draftApply(){if(LCK)return false;const d=draftGet();if(!d||!d.codes)return false;
  const set={};d.codes.forEach(c=>set[c]=1);
  document.querySelectorAll('#list input').forEach(c=>{c.checked=!!set[c.dataset.code]});
  upd();$('draft').hidden=false;
  $('draft').textContent='فيه تعديلات محفوظة على الموبايل لسه ماتبعتتش. راجعها ودوس «حفظ الحضور».';
  return true}
 async function save(){const b=$('sv');if(b.disabled)return;
+ if(LCK){$('msg').className='msg';$('msg').textContent='التحضير اتقفل الساعة ١٢ الضهر.';return}
  const p=[...document.querySelectorAll('#list input:checked')].map(c=>c.dataset.code).filter(Boolean);
  if(!p.length){$('msg').className='msg err';$('msg').textContent='اختار اسم الأول';return}
  b.disabled=true;$('msg').className='msg';$('msg').textContent='بيتحفظ…';
@@ -440,6 +442,7 @@ async function save(){const b=$('sv');if(b.disabled)return;
    if(r&&r.dayNum&&r.dayNum!==dnum(VIEW))location.reload();
    b.disabled=false;return}
   catch(e){const m=String((e&&e.message)||'');
+   if(m==='closed'){LCK=true;paint();$('msg').className='msg';$('msg').textContent='التحضير اتقفل الساعة ١٢ الضهر. الأرقام للعرض بس.';b.disabled=false;return}
    if(m==='date'){$('msg').className='msg';$('msg').textContent='التحدي خلص — ٣٠ يوم. الأرقام للعرض بس.';b.disabled=false;return}
    if(m.includes('stale')){$('msg').className='msg err';$('msg').textContent='اليوم اتغير. بنحدّث الصفحة…';setTimeout(()=>location.reload(),900);b.disabled=false;return}
    if(attempt===0){$('msg').textContent='بيحاول تاني…';await new Promise(r=>setTimeout(r,2000));continue}
@@ -767,7 +770,7 @@ async function adminAdd(){const nm=$('aname'),b=$('abtn'),v=nm.value.trim();if(!
  catch(e){aamsg(errMsg(e),true)}
  b.disabled=false}
 // ---- سرعة الفتح: آخر نسخة محفوظة تظهر على طول، والسيرفر يحدّثها بعدين ----
-function snapSave(r){try{const kd=(r.kids||[]).map(k=>ADM?k:{code:k.code,name:k.name,present:k.present});localStorage.setItem('fajr_last',JSON.stringify({at:Date.now(),name:r.name,dayNum:r.dayNum,today:r.today,start:r.start,days:r.days,group:r.group,sups:r.sups||[],date:r.date,kids:kd}))}catch(e){}} // المشرف العادي ميتخزنش عنده عدّاد أيام
+function snapSave(r){try{const kd=(r.kids||[]).map(k=>ADM?k:{code:k.code,name:k.name,present:k.present});localStorage.setItem('fajr_last',JSON.stringify({at:Date.now(),name:r.name,dayNum:r.dayNum,today:r.today,start:r.start,days:r.days,group:r.group,sups:r.sups||[],date:r.date,locked:!!r.locked,kids:kd}))}catch(e){}} // المشرف العادي ميتخزنش عنده عدّاد أيام
 function snapGet(){try{const v=localStorage.getItem('fajr_last');return v?JSON.parse(v):null}catch(e){return null}}
 function paintSnap(sn){ // بترسم آخر نسخة محفوظة من غير ما تستنى السيرفر
  if(!sn||!sn.kids||!sn.kids.length)return false;
